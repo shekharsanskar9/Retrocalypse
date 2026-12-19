@@ -1,8 +1,8 @@
-# ⛈️ Stormcast
+# ⛈️ Retrocalypse
 
 **Forecast retry storms before they take down production.**
 
-Stormcast is a simulation API for microservice reliability. You describe your services, how they call each other, and their timeout / retry / backoff settings. Stormcast injects a failure (say, the database slows to 2 s for 30 s) and simulates, request by request, how retries multiply traffic through the system. It tells you whether the system recovers or collapses, and recommends safer settings.
+Retrocalypse is a simulation API for microservice reliability. You describe your services, how they call each other, and their timeout / retry / backoff settings. Stormcast injects a failure (say, the database slows to 2 s for 30 s) and simulates, request by request, how retries multiply traffic through the system. It tells you whether the system recovers or collapses, and recommends safer settings.
 
 [![CI](https://github.com/shekharsanskar9/stormcast/actions/workflows/ci.yml/badge.svg)](https://github.com/shekharsanskar9/stormcast/actions)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
