@@ -1,0 +1,11 @@
+# Runtime
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+simpy>=4.1
+numpy>=1.26
+PyYAML>=6.0
+
+# Testing (pytest -q)
+pytest>=8.0
+httpx>=0.27  # required by FastAPI's TestClient
