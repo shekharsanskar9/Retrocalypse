@@ -1,15 +1,15 @@
 <div align="center">
 
-# ⛈️ Stormcast
+# ⛈️ Retrocalypse
 
 **Forecast retry storms before they take down production.**
 
 A simulation API for microservice reliability. Describe your services and their retry policies, inject a fault, and see whether the system recovers or collapses, before it happens in production.
 
-[![CI](https://github.com/shekharsanskar9/stormcast/actions/workflows/ci.yml/badge.svg)](https://github.com/shekharsanskar9/stormcast/actions/workflows/ci.yml)
+[![CI](https://github.com/shekharsanskar9/retrocalypse/actions/workflows/ci.yml/badge.svg)](https://github.com/shekharsanskar9/retrocalypse/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![License: MIT](https://img.shields.io/github/license/shekharsanskar9/stormcast)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/shekharsanskar9/retrocalypse)](LICENSE)
 
 [Quick start](#quick-start) · [Describe your system](#describe-your-system) · [API](#api) · [How it works](#how-it-works) · [Examples](#example-scenarios) · [Contributing](#contributing)
 
@@ -17,7 +17,7 @@ A simulation API for microservice reliability. Describe your services and their 
 
 ---
 
-## Why Stormcast?
+## Why Retrocalypse?
 
 Retries are meant to make systems more reliable. Stacked across layers, they do the opposite.
 
@@ -31,7 +31,7 @@ flowchart LR
 
 If `db` slows down, every layer times out and retries. Each layer makes up to 4 attempts, so one click can become **4 × 4 × 4 = 64 requests** to a database that is already struggling. The slowdown becomes an outage, and the outage sustains itself after the original fault is gone. This is called a *metastable failure*.
 
-Teams usually discover this during a real incident. With Stormcast you can find it from a YAML file in a few seconds.
+Teams usually discover this during a real incident. With Retrocalypse you can find it from a YAML file in a few seconds.
 
 ## Features
 
@@ -53,10 +53,10 @@ Teams usually discover this during a real incident. With Stormcast you can find 
 **Requirements:** Python 3.11+
 
 ```bash
-git clone https://github.com/shekharsanskar9/stormcast.git
-cd stormcast
+git clone https://github.com/shekharsanskar9/retrocalypse.git
+cd retrocalypse
 pip install -e ".[dev]"
-uvicorn stormcast.api:app --reload
+uvicorn retrocalypse.api:app --reload
 ```
 
 The interactive API docs are at <http://localhost:8000/docs>.
@@ -167,7 +167,7 @@ Example response (shortened):
 ```
 
 > [!TIP]
-> Every recommendation includes a `simulated_effect`. Stormcast re-runs the simulation with the fix applied, so you can see the result before changing any real config.
+> Every recommendation includes a `simulated_effect`. Retrocalypse re-runs the simulation with the fix applied, so you can see the result before changing any real config.
 
 ## API
 
@@ -195,7 +195,7 @@ flowchart TD
     F -->|fixes that improve the verdict| E
 ```
 
-- **Engine.** Each request is a [SimPy](https://simpy.readthedocs.io/) process, and each service is a resource with limited concurrency, so an overloaded service builds a queue. Timeouts cancel the caller's wait but **not** the callee's work. That wasted work is the main cause of retry storms, and Stormcast models it on purpose.
+- **Engine.** Each request is a [SimPy](https://simpy.readthedocs.io/) process, and each service is a resource with limited concurrency, so an overloaded service builds a queue. Timeouts cancel the caller's wait but **not** the callee's work. That wasted work is the main cause of retry storms, and Retrocalypse models it on purpose.
 - **Analyzer.** It tracks every attempt with a trace ID, so it can separate a user's first request from its retries and compute amplification per edge.
 - **Recommender.** It applies a small set of proven fixes (retry at one layer only, retry budgets, jitter, circuit breakers, timeouts that shrink at each deeper layer). It re-runs the simulation with the same random seed and keeps only the changes that improve the verdict.
 - **Deterministic.** Runs are seeded, so the same config and seed always give the same result. That makes results testable and easy to share.
@@ -215,8 +215,8 @@ flowchart TD
 <summary><b>Show layout</b></summary>
 
 ```
-stormcast/
-├── src/stormcast/
+retrocalypse/
+├── src/retrocalypse/
 │   ├── api.py            # FastAPI app and routes
 │   ├── models.py         # Pydantic schemas for configs and reports
 │   ├── engine/
@@ -255,14 +255,14 @@ Python 3.11+ · FastAPI · Pydantic v2 · SimPy · NumPy · pytest · Docker · 
 - [ ] Import service graphs from OpenTelemetry traces instead of hand-written YAML
 - [ ] Import real policies from Envoy, Istio, and resilience4j configs
 - [ ] Load shedding and adaptive concurrency limits
-- [ ] CLI: `stormcast run examples/checkout.yaml`
+- [ ] CLI: `retrocalypse run examples/checkout.yaml`
 - [ ] CI mode: fail a pull request if a config change makes the system metastable
 
-Have an idea? [Open an issue](https://github.com/shekharsanskar9/stormcast/issues).
+Have an idea? [Open an issue](https://github.com/shekharsanskar9/retrocalypse/issues).
 
 ## Background
 
-Large production outages often follow the same pattern: a small slowdown, then retries everywhere, then a system that can't recover on its own. Load tests rarely catch it because they don't inject faults, and chaos tests are risky to run against real systems. Stormcast sits in between. It is cheap and safe to run, and it shows clearly what will happen.
+Large production outages often follow the same pattern: a small slowdown, then retries everywhere, then a system that can't recover on its own. Load tests rarely catch it because they don't inject faults, and chaos tests are risky to run against real systems. Retrocalypse sits in between. It is cheap and safe to run, and it shows clearly what will happen.
 
 ## Contributing
 
@@ -274,7 +274,7 @@ Contributions are welcome.
 4. Run `pytest -q` and make sure everything passes
 5. Open a pull request describing what changed and why
 
-For bugs and feature requests, please [open an issue](https://github.com/shekharsanskar9/stormcast/issues).
+For bugs and feature requests, please [open an issue](https://github.com/shekharsanskar9/retrocalypse/issues).
 
 ## License
 
