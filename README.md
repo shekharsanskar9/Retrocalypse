@@ -6,10 +6,8 @@
 
 A simulation API for microservice reliability. Describe your services and their retry policies, inject a fault, and see whether the system recovers or collapses, before it happens in production.
 
-[![CI](https://github.com/shekharsanskar9/retrocalypse/actions/workflows/ci.yml/badge.svg)](https://github.com/shekharsanskar9/retrocalypse/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![License: MIT](https://img.shields.io/github/license/shekharsanskar9/retrocalypse)](LICENSE)
 
 [Quick start](#quick-start) · [Describe your system](#describe-your-system) · [API](#api) · [How it works](#how-it-works) · [Examples](#example-scenarios) · [Contributing](#contributing)
 
@@ -53,62 +51,33 @@ Teams usually discover this during a real incident. With Retrocalypse you can fi
 **Requirements:** Python 3.11+
 
 ```bash
-git clone https://github.com/shekharsanskar9/retrocalypse.git
-cd retrocalypse
-pip install -e ".[dev]"
-uvicorn retrocalypse.api:app --reload
+git clone https://github.com/shekharsanskar9/Retrocalypse.git
+cd Retrocalypse
+pip install -r requirements.txt
+python app.py run checkout      # run a built-in scenario
+uvicorn app:app --reload        # or start the API
 ```
 
 The interactive API docs are at <http://localhost:8000/docs>.
 
-<details>
-<summary><b>Run with Docker instead</b></summary>
-
-```bash
-docker compose up
-```
-
-</details>
-
 ## Describe your system
 
-A config has four parts: **traffic**, **services**, **policies**, and **faults**. Here is `examples/checkout.yaml`:
+A config has four parts: **traffic**, **services**, **policies**, and **faults**. Here is the built-in `checkout` scenario:
 
 ```yaml
-duration_s: 120
-traffic:
-  entry: gateway
-  rps: 200
-
+# A 20-second database slowdown in a 4-service checkout path.
+duration_s: 90
+seed: 7
+traffic: {entry: gateway, rps: 50, client_timeout_ms: 5000}
 services:
-  gateway:
-    capacity: 500            # max concurrent requests
-    latency_ms: {p50: 5, p99: 20}
-    calls: [orders]
-  orders:
-    capacity: 200
-    latency_ms: {p50: 20, p99: 80}
-    calls: [payments]
-  payments:
-    capacity: 100
-    latency_ms: {p50: 30, p99: 120}
-    calls: [db]
-  db:
-    capacity: 80
-    latency_ms: {p50: 10, p99: 40}
-
-policies:                    # applied to each caller → callee edge
-  default:
-    timeout_ms: 500
-    max_retries: 3
-    backoff: {type: exponential, base_ms: 50, jitter: none}
-
+  gateway:  {capacity: 500,  latency_ms: {p50: 5,  p99: 20}, calls: [orders]}
+  orders:   {capacity: 300,  latency_ms: {p50: 15, p99: 60}, calls: [payments]}
+  payments: {capacity: 150,  latency_ms: {p50: 20, p99: 80}, calls: [db]}
+  db:       {capacity: 13,   latency_ms: {p50: 60, p99: 150}}
+policies:
+  default: {timeout_ms: 500, max_retries: 3, backoff: {type: exponential, base_ms: 50, jitter: none}}
 faults:
-  - service: db
-    type: latency
-    latency_ms: 2000
-    start_s: 30
-    end_s: 60
+  - {service: db, type: latency, latency_ms: 2000, start_s: 20, end_s: 40}
 ```
 
 <details>
@@ -133,38 +102,21 @@ faults:
 
 ## Run a simulation
 
+Save the config above as `checkout.yaml`, then run it from the shell:
+
+```bash
+python app.py run checkout.yaml
+```
+
+or send it to the running API:
+
 ```bash
 curl -X POST localhost:8000/simulate \
   -H "Content-Type: application/yaml" \
-  --data-binary @examples/checkout.yaml
+  --data-binary @checkout.yaml
 ```
 
-Example response (shortened):
-
-```json
-{
-  "verdict": "METASTABLE_FAILURE",
-  "summary": "System did not recover after the fault ended at t=60s.",
-  "end_to_end_amplification": 41.7,
-  "goodput_rps": {"before_fault": 199.8, "during_fault": 3.1, "after_fault": 4.6},
-  "time_to_collapse_s": 4.2,
-  "time_to_recover_s": null,
-  "hotspots": [
-    {"service": "db", "peak_load_vs_capacity": 38.2},
-    {"service": "payments", "peak_load_vs_capacity": 9.4}
-  ],
-  "recommendations": [
-    {
-      "change": "Set max_retries=0 on gateway → orders; retry only at the edge closest to the failure.",
-      "simulated_effect": {"verdict": "RECOVERED", "time_to_recover_s": 3.8, "amplification": 4.0}
-    },
-    {
-      "change": "Add retry_budget=0.1 and full jitter on payments → db.",
-      "simulated_effect": {"verdict": "RECOVERED", "time_to_recover_s": 6.1, "amplification": 1.3}
-    }
-  ]
-}
-```
+For this scenario the verdict is `METASTABLE_FAILURE`: the database slowdown ends at t=40s, but the system never recovers. The report includes recommendations such as a retry budget or a circuit breaker.
 
 > [!TIP]
 > Every recommendation includes a `simulated_effect`. Retrocalypse re-runs the simulation with the fix applied, so you can see the result before changing any real config.
@@ -178,6 +130,9 @@ Example response (shortened):
 | `POST` | `/sweep` | Sweep one parameter (for example `max_retries` 0–5) and find the safe range |
 | `POST` | `/validate` | Check a config for cycles, unknown services, and impossible settings |
 | `GET` | `/simulations/{id}/timeline` | Per-second time series of load, latency, errors, and retries, for charting |
+| `GET` | `/examples` | List the built-in scenarios |
+| `GET` | `/examples/{name}` | Get a scenario as a config |
+| `POST` | `/examples/{name}/simulate` | Run a built-in scenario |
 | `GET` | `/health` | Health check |
 
 The full OpenAPI spec is generated automatically at `/docs`.
@@ -202,37 +157,25 @@ flowchart TD
 
 ## Example scenarios
 
-| File | What it shows |
+Run any of these with `python app.py run <name>`.
+
+| Name | What it shows |
 |---|---|
-| [`examples/checkout.yaml`](examples/checkout.yaml) | Classic 3-layer retry amplification → metastable failure |
-| [`examples/thundering_herd.yaml`](examples/thundering_herd.yaml) | Retries with no jitter all fire at the same moment |
-| [`examples/budget_saves_the_day.yaml`](examples/budget_saves_the_day.yaml) | The same fault, survived by adding a retry budget |
-| [`examples/breaker_vs_retry.yaml`](examples/breaker_vs_retry.yaml) | Circuit breaker vs. retries under a hard outage |
+| `checkout` | Classic 3-layer retry amplification: a short DB slowdown becomes an outage that outlives the fault. |
+| `budget_saves_the_day` | Same system and fault as checkout, but retries are capped by a budget and jittered. |
+| `breaker_vs_retry` | A feature store starts failing every request; compare how retries, budgets and breakers cope. |
+| `deep_chain` | Five services in a line, each retrying twice. A failing leaf receives 3^4 = 81 attempts per user request. |
+| `healthy_baseline` | Plenty of headroom and a single retry: the system rides out a short slowdown. |
 
 ## Project structure
 
-<details>
-<summary><b>Show layout</b></summary>
-
 ```
-retrocalypse/
-├── src/retrocalypse/
-│   ├── api.py            # FastAPI app and routes
-│   ├── models.py         # Pydantic schemas for configs and reports
-│   ├── engine/
-│   │   ├── simulator.py  # SimPy event loop
-│   │   ├── service.py    # service resource, latency sampling
-│   │   └── policies.py   # retries, backoff, jitter, budgets, breakers
-│   ├── analyzer.py       # metrics, verdicts, metastability detection
-│   └── recommender.py    # fix search and re-simulation
-├── examples/             # ready-to-run scenarios
-├── tests/
-├── Dockerfile
-├── docker-compose.yml
-└── .github/workflows/ci.yml
+Retrocalypse/
+├── app.py              # models, engine, analyzer, recommender, API and CLI
+├── test_app.py         # tests
+├── requirements.txt
+└── README.md
 ```
-
-</details>
 
 ## Testing
 
@@ -244,18 +187,17 @@ Tests include analytical checks:
 
 - With no fault, measured amplification must be exactly `1.0`.
 - With 100% errors and `max_retries=n` at each of `k` layers, amplification must equal `(n+1)^k`.
-- Golden-file tests pin the verdict for every example scenario.
+- Every example scenario has its expected verdict pinned.
 
 ## Tech stack
 
-Python 3.11+ · FastAPI · Pydantic v2 · SimPy · NumPy · pytest · Docker · GitHub Actions
+Python 3.11+ · FastAPI · Pydantic v2 · SimPy · NumPy · pytest
 
 ## Roadmap
 
 - [ ] Import service graphs from OpenTelemetry traces instead of hand-written YAML
 - [ ] Import real policies from Envoy, Istio, and resilience4j configs
 - [ ] Load shedding and adaptive concurrency limits
-- [ ] CLI: `retrocalypse run examples/checkout.yaml`
 - [ ] CI mode: fail a pull request if a config change makes the system metastable
 
 Have an idea? [Open an issue](https://github.com/shekharsanskar9/retrocalypse/issues).
@@ -269,13 +211,9 @@ Large production outages often follow the same pattern: a small slowdown, then r
 Contributions are welcome.
 
 1. Fork the repo and create a branch: `git checkout -b my-change`
-2. Install dev dependencies: `pip install -e ".[dev]"`
+2. Install dev dependencies: `pip install -r requirements.txt`
 3. Make your change and add or update tests
 4. Run `pytest -q` and make sure everything passes
 5. Open a pull request describing what changed and why
 
 For bugs and feature requests, please [open an issue](https://github.com/shekharsanskar9/retrocalypse/issues).
-
-## License
-
-Released under the [MIT License](LICENSE). © Sanskar Shekhar
