@@ -1,8 +1,8 @@
 """
-Stormcast: forecast retry storms before they take down production.
+Retrocalypse: forecast retry storms before they take down production.
 
 Describe your services, how they call each other, and their timeout/retry
-settings. Stormcast injects a fault, simulates every request and retry with a
+settings. Retrocalypse injects a fault, simulates every request and retry with a
 discrete-event engine, and tells you whether the system recovers or collapses,
 and which config change would save it.
 
@@ -984,7 +984,7 @@ def load_example(name: str) -> Config:
 # ─────────────────────────────────────────────────────────────────────────────
 
 app = FastAPI(
-    title="Stormcast",
+    title="Retrocalypse",
     version=__version__,
     description="Forecast retry storms before they take down production. "
                 "Send a config as JSON or YAML; try `GET /examples/checkout` for a ready-made one.",
@@ -1175,7 +1175,7 @@ def _print_report(r: dict[str, Any], cfg: Config) -> None:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(prog="stormcast", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="retrocalypse", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     run_p = sub.add_parser("run", help="simulate an example name or a YAML/JSON file")
     run_p.add_argument("target")
